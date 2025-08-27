@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozon 广告活动管理</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #005bff; /* Ozon's blue */
+            --secondary-color: #f0f2f5;
+            --border-color: #d9d9d9;
+            --text-color: #333;
+            --link-color: #005bff;
+            --white-color: #fff;
+            --success-color: #4caf50;
+            --error-color: #f44336;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+            margin: 0;
+            background-color: var(--secondary-color);
+            display: flex;
+            height: 100vh;
+            color: var(--text-color);
+        }
+       .sidebar {
+            width: 220px;
+            background-color: var(--white-color);
+            padding: 15px 0;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+       .sidebar-header {
+            padding: 0 20px 20px 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+       .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+       .sidebar-menu li {
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+       .sidebar-menu li.active {
+            background-color: #e6f0ff;
+            color: var(--primary-color);
+            border-right: 3px solid var(--primary-color);
+        }
+       .sidebar-menu li:hover {
+            background-color: #f7f7f7;
+        }
+       .sidebar-submenu {
+            list-style: none;
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+       .main-content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+       .header {
+            background-color: var(--white-color);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+       .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 15px;
+        }
+       .tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+        }
+       .tab.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+       .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+       .filter-item {
+            display: flex;
+            flex-direction: column;
+        }
+       .filter-item label {
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+       .filter-item input,.filter-item select {
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+       .btn {
+            padding: 8px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: var(--white-color);
+            transition: all 0.3s;
+        }
+       .btn:hover {
+            opacity: 0.8;
+       }
+       .btn-primary {
+            background-color: var(--primary-color);
+            color: var(--white-color);
+            border-color: var(--primary-color);
+        }
+       .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+       .stat-card {
+            background-color: var(--white-color);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+       .stat-card .title {
+            font-size: 14px;
+            color: #666;
+        }
+       .stat-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+       .content-body {
+            background-color: var(--white-color);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+       .actions-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+       .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        th {
+            background-color: #fafafa;
+        }
+        td a {
+            color: var(--link-color);
+            text-decoration: none;
+            margin-right: 10px;
+        }
+        td a:hover {
+            text-decoration: underline;
+        }
+       .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+       .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 8px;
+        }
+       .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+       .modal-header h2 {
+            margin: 0;
+        }
+       .close-btn {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+       .modal-body {
+            padding: 20px 0;
+        }
+       .form-group {
+            margin-bottom: 15px;
+        }
+       .form-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+       .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+       .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+       .page-view { display: none; }
+       .page-view.active { display: block; }
+       .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+       .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+       .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition:.4s;
+            border-radius: 20px;
+        }
+       .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition:.4s;
+            border-radius: 50%;
+        }
+        input:checked +.slider {
+            background-color: var(--primary-color);
+        }
+        input:checked +.slider:before {
+            transform: translateX(20px);
+        }
+       .detail-header {
+            margin-bottom: 20px;
+        }
+       .detail-header h1 {
+            margin: 0 0 10px 0;
+        }
+       .detail-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            background: var(--white-color);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+       .info-section h3 {
+            margin-top: 0;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+       .info-section p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        #notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--success-color);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">妙手ERP</div>
+        <ul class="sidebar-menu">
+            <li>TikTok</li>
+            <li>Shopee</li>
+            <li class="active">
+                Ozon
+                <ul class="sidebar-submenu">
+                    <li onclick="switchView('campaigns')">广告活动</li>
+                    <li onclick="switchView('data')">广告数据</li>
+                </ul>
+            </li>
+            <li>Wish</li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <!-- Campaigns View -->
+        <div id="campaigns-view" class="page-view active">
+            <div class="header">
+                <div class="tabs">
+                    <div class="tab active">模板 (245)</div>
+                    <div class="tab">登上顶端 (34)</div>
+                    <div class="tab">按订单付费 (15)</div>
+                </div>
+                <div class="filters">
+                    <div class="filter-item">
+                        <label>店铺</label>
+                        <select><option>店铺1</option></select>
+                    </div>
+                    <div class="filter-item">
+                        <label>活动ID</label>
+                        <input type="text" placeholder="多个用逗号分隔">
+                    </div>
+                    <div class="filter-item">
+                        <label>活动名称</label>
+                        <input type="text" placeholder="请输入活动名称">
+                    </div>
+                    <div class="filter-item">
+                        <label>广告时段</label>
+                        <input type="date">
+                    </div>
+                    <div class="filter-item">
+                        <button class="btn btn-primary">搜索</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-cards">
+                <div class="stat-card"><div class="title">所有广告</div><div class="value">2</div></div>
+                <div class="stat-card"><div class="title">点击率骤降</div><div class="value">0</div></div>
+                <div class="stat-card"><div class="title">点击无转化</div><div class="value">0</div></div>
+                <div class="stat-card"><div class="title">广告费用超额</div><div class="value">0</div></div>
+                <div class="stat-card"><div class="title">预算不足</div><div class="value">0</div></div>
+                <div class="stat-card"><div class="title">产品即将售罄</div><div class="value">58</div></div>
+            </div>
+
+            <div class="content-body">
+                <div class="actions-bar">
+                    <button class="btn btn-primary" onclick="openModal('createCampaignModal')">创建广告</button>
+                    <button class="btn">设置每日预算</button>
+                    <button class="btn">导出数据</button>
+                </div>
+                <div class="tabs">
+                    <div class="tab active">全部 (146)</div>
+                    <div class="tab">未开始 (0)</div>
+                    <div class="tab">进行中 (1)</div>
+                    <div class="tab">已暂停 (0)</div>
+                    <div class="tab">无效 (145)</div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>店铺/店铺ID</th>
+                                <th>活动名称/活动ID</th>
+                                <th>俄罗斯时间</th>
+                                <th>状态</th>
+                                <th>广告付费模式</th>
+                                <th>每期预算</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="campaigns-table-body">
+                            <!-- Campaign data will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details View -->
+        <div id="details-view" class="page-view">
+             <div class="detail-header">
+                <h1>查看详情 <button class="btn" style="float: right;" onclick="switchView('campaigns')">&lt; 返回活动列表</button></h1>
+            </div>
+            <div class="detail-info-grid">
+                <div class="info-section">
+                    <h3>基础信息</h3>
+                    <p><strong>店铺:</strong> <span id="detail-store"></span></p>
+                    <p><strong>活动ID:</strong> <span id="detail-id"></span></p>
+                    <p><strong>活动名称:</strong> <span id="detail-name"></span></p>
+                    <p><strong>发布日期:</strong> <span id="detail-date"></span></p>
+                    <p><strong>是否启用:</strong> 是</p>
+                </div>
+                <div class="info-section">
+                    <h3>预算</h3>
+                    <p><strong>周期预算总额:</strong> <span id="detail-budget"></span></p>
+                    <p><strong>策略:</strong> 自动策略</p>
+                    <p><strong>增加后周期预算:</strong> <span id="detail-budget-increased"></span></p>
+                    <p><strong>自动增加比例:</strong> 0.00%</p>
+                </div>
+            </div>
+            <div class="content-body" style="margin-top: 20px;">
+                 <div class="actions-bar">
+                    <button class="btn btn-primary">添加活动产品</button>
+                    <button class="btn">删除活动产品</button>
+                    <button class="btn">批量出价</button>
+                    <button class="btn">批量开启/关闭订单付款</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>产品信息</th>
+                                <th>仓库库存</th>
+                                <th>是否开启按订单付款</th>
+                                <th>竞争, ₽</th>
+                                <th>超级竞价, ₽</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Product data for the campaign would go here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data/Statistics View -->
+        <div id="data-view" class="page-view">
+            <div class="header">
+                 <div class="filters">
+                    <div class="filter-item">
+                        <label>广告时间</label>
+                        <input type="date">
+                    </div>
+                    <div class="filter-item">
+                        <label>产品名称</label>
+                        <input type="text" placeholder="多个用逗号分隔">
+                    </div>
+                    <div class="filter-item">
+                        <label>广告类型视角</label>
+                        <select><option>产品视角</option></select>
+                    </div>
+                    <div class="filter-item">
+                        <button class="btn btn-primary">搜索</button>
+                    </div>
+                </div>
+            </div>
+            <div class="content-body">
+                <h3>指标</h3>
+                <canvas id="statsChart" width="400" height="150"></canvas>
+                <div class="table-container" style="margin-top: 20px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>总计</th>
+                                <th>费用, ₽</th>
+                                <th>广告订单额, ₽</th>
+                                <th>展示次数</th>
+                                <th>点击数</th>
+                                <th>CTR, %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stats-table-body">
+                           <!-- Stats data will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Campaign Modal -->
+    <div id="createCampaignModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>创建模板广告</h2>
+                <span class="close-btn" onclick="closeModal('createCampaignModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="store-select">店铺 *</label>
+                    <select id="store-select"><option>店铺1</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="campaign-name">广告名称 *</label>
+                    <input type="text" id="campaign-name" placeholder="例如: 夏季促销">
+                </div>
+                <div class="form-group">
+                    <label>广告策略</label>
+                    <div>
+                        <input type="radio" id="auto-strategy" name="strategy" value="AUTO" checked>
+                        <label for="auto-strategy">自动策略</label>
+                        <input type="radio" id="cpc-strategy" name="strategy" value="CPC">
+                        <label for="cpc-strategy">平均每次点击费用</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="daily-budget">单日预算 * (₽)</label>
+                    <input type="number" id="daily-budget" value="1000">
+                </div>
+                 <div class="form-group">
+                    <input type="checkbox" id="auto-increase-budget">
+                    <label for="auto-increase-budget">自动增加</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('createCampaignModal')">取消</button>
+                <button class="btn btn-primary" onclick="createCampaign()">创建活动</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="notification"></div>
+
+<script>
+// --- API地址现在指向本地后端服务 ---
+const API_BASE_URL = 'http://localhost:3000'; 
+// API密钥等信息已转移到后端，前端不再需要
+
+let statsChartInstance = null; // To hold the chart instance
+
+// --- 数据转换函数 (非常重要) ---
+// Ozon API返回的数据结构和我们页面需要的不一样，所以需要一个转换函数
+function mapApiCampaignToLocal(apiCampaign) {
+    const statusMap = {
+        'CAMPAIGN_STATE_RUNNING': '进行中',
+        'CAMPAIGN_STATE_STOPPED': '已暂停',
+        'CAMPAIGN_STATE_MODERATION': '审核中',
+        'CAMPAIGN_STATE_DRAFT': '草稿',
+        'CAMPAIGN_STATE_ARCHIVED': '已归档',
+        'CAMPAIGN_STATE_MODERATION_DRAFT': '草稿(审核)',
+        'CAMPAIGN_STATE_MODERATION_IN_PROGRESS': '审核中',
+        'CAMPAIGN_STATE_MODERATION_FAILED': '审核失败',
+        'CAMPAIGN_STATE_FINISHED': '已结束',
+        'default': '未知状态'
+    };
+    
+    // The new API endpoint has a different structure
+    return {
+        id: apiCampaign.id,
+        store: '店铺1', // Placeholder, as API doesn't provide this
+        name: apiCampaign.title,
+        date: `${apiCampaign.fromDate} - ${apiCampaign.toDate || '无期限'}`,
+        status: statusMap[apiCampaign.state] || statusMap['default'],
+        budget: `${apiCampaign.dailyBudget || 'N/A'}₽` // New endpoint might not have budget field in the list view
+    };
+}
+
+
+// --- API 调用 ---
+
+async function fetchCampaigns() {
+    console.log("正在通过本地服务器获取广告活动...");
+    
+    // Parameters are now sent as a query string for a GET request
+    // Note: The Ozon API expects comma-separated values for multi-select filters like 'states'.
+    const params = new URLSearchParams({
+        states: 'CAMPAIGN_STATE_RUNNING,CAMPAIGN_STATE_STOPPED,CAMPAIGN_STATE_MODERATION_DRAFT,CAMPAIGN_STATE_MODERATION_IN_PROGRESS,CAMPAIGN_STATE_MODERATION_FAILED,CAMPAIGN_STATE_FINISHED,CAMPAIGN_STATE_ARCHIVED'
+    });
+
+    try {
+        // The request is now a GET, with parameters in the URL
+        const response = await fetch(`${API_BASE_URL}/api/campaigns?${params.toString()}`, {
+            method: 'GET' // Changed from POST to GET
+            // No headers or body are needed for this GET request
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            const errorMessage = errorData.message || (errorData.error ? `${errorData.error.code}: ${errorData.error.message}` : '未知错误');
+            throw new Error(`API请求失败: ${response.status} - ${errorMessage}`);
+        }
+
+        const data = await response.json();
+        console.log("成功获取数据:", data);
+        
+        // The new Ozon endpoint returns a 'list' array
+        if (data.list && Array.isArray(data.list)) {
+            return data.list.map(mapApiCampaignToLocal);
+        }
+        console.warn("API返回的数据中没有找到 'list' 数组:", data);
+        return [];
+
+    } catch (error) {
+        console.error("获取广告活动失败:", error);
+        showNotification(`获取数据失败: ${error.message}`, true);
+        return []; // Return an empty array to prevent page crashes
+    }
+}
+
+async function createCampaign() {
+    // 注意：此功能尚未连接到后端代理。
+    // 需要在 server.js 中添加一个新路由 (例如 /api/campaign/create)
+    // 然后将下面的 fetch URL 修改为指向该路由。
+    showNotification("创建广告功能尚未连接后端，请先在 server.js 中实现。", true);
+    
+    const campaignData = {
+        title: document.getElementById('campaign-name').value,
+        daily_budget: parseFloat(document.getElementById('daily-budget').value),
+    };
+    
+    if (!campaignData.title || !campaignData.daily_budget) {
+        showNotification("广告名称和每日预算是必填项!", true);
+        return;
+    }
+
+    console.log("正在创建广告活动 (未连接):", campaignData);
+}
+
+async function fetchCampaignDetails(campaignId) {
+    console.log(`正在获取活动 ${campaignId} 的详情...`);
+    // 示例: 填充详情页 (真实情况需要API调用)
+    // const campaignData = await makeApiCallToGetDetails(campaignId);
+    // document.getElementById('detail-id').textContent = campaignData.id;
+    // ...
+    showNotification("查看详情功能需要对接具体API。", true);
+    switchView('details');
+}
+
+async function fetchStatistics() {
+    console.log("正在获取统计数据...");
+    // ... 用同样的方式实现获取统计数据的真实API调用
+    showNotification("统计数据功能需要对接具体API。", true);
+    return []; // 暂时返回空
+}
+
+// --- UI LOGIC (基本不变) ---
+function switchView(viewId) {
+    document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    if (viewId === 'data') renderChart();
+}
+
+function openModal(modalId) {
+    document.getElementById(modalId).style.display = 'flex';
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+}
+
+function showNotification(message, isError = false) {
+    const notification = document.getElementById('notification');
+    notification.textContent = message;
+    notification.style.backgroundColor = isError ? 'var(--error-color)' : 'var(--success-color)';
+    notification.style.display = 'block';
+    setTimeout(() => {
+        notification.style.display = 'none';
+    }, 4000);
+}
+
+function renderCampaigns(campaigns) {
+    const tableBody = document.getElementById('campaigns-table-body');
+    if (!tableBody) return;
+    tableBody.innerHTML = ''; // 清空旧数据
+    if (!campaigns || campaigns.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="8" style="text-align: center;">没有找到广告活动。</td></tr>';
+        return;
+    }
+    campaigns.forEach(c => {
+        const row = `
+            <tr>
+                <td><input type="checkbox"></td>
+                <td>${c.store}<br><small>ID: ${c.id}</small></td>
+                <td>${c.name}<br><small>ID: ${c.id}</small></td>
+                <td>${c.date}</td>
+                <td>${c.status}</td>
+                <td>自动策略</td>
+                <td>${c.budget}</td>
+                <td>
+                    <a href="#" onclick="event.preventDefault(); fetchCampaignDetails(${c.id})">查看详情</a>
+                    <a href="#" onclick="event.preventDefault();">复制</a>
+                    <a href="#" onclick="event.preventDefault();">${c.status === '进行中'? '关闭' : '开启'}</a>
+                </td>
+            </tr>
+        `;
+        tableBody.insertAdjacentHTML('beforeend', row);
+    });
+}
+
+function renderChart() {
+    const ctx = document.getElementById('statsChart').getContext('2d');
+    if (statsChartInstance) statsChartInstance.destroy();
+    statsChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['2025-07-29', '2025-07-30', '2025-07-31', '2025-08-01', '2025-08-02', '2025-08-03', '2025-08-04'],
+            datasets: [{
+                label: '费用, ₽',
+                data: [120, 150, 110, 180, 210, 190, 250],
+                borderColor: 'rgba(0, 91, 255, 1)',
+                backgroundColor: 'rgba(0, 91, 255, 0.1)',
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+}
+
+// --- INITIALIZATION ---
+async function initializeApp() {
+    loadCampaigns();
+    // loadStats(); // 暂时禁用，直到API实现
+}
+
+async function loadCampaigns() {
+    const campaigns = await fetchCampaigns();
+    renderCampaigns(campaigns);
+}
+
+// --- EVENT LISTENERS ---
+document.addEventListener('DOMContentLoaded', initializeApp);
+window.onclick = function(event) {
+    if (event.target.classList.contains('modal')) {
+        event.target.style.display = "none";
+    }
+}
+</script>
+
+</body>
+</html>
